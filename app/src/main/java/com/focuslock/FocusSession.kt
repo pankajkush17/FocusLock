@@ -11,14 +11,14 @@ object FocusSession {
     private const val MINUTE_MS = 60_000L
 
     fun start(context: Context, store: Store, minutes: Int) {
-        store.clearUnlocks()
+        store.clearAppUnlocks()
         store.endsAt = System.currentTimeMillis() + minutes * MINUTE_MS
         sync(context, store)
     }
 
     fun end(context: Context, store: Store) {
         store.endsAt = 0
-        store.clearUnlocks()
+        store.clearAppUnlocks()
         context.getSystemService(AlarmManager::class.java).cancel(endAlarm(context))
         QuietMode.restore(context, store)
     }

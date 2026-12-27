@@ -45,7 +45,7 @@ class BlockerService : AccessibilityService() {
     private lateinit var store: Store
     private lateinit var essentials: Set<String>
     private var cover: Cover? = null
-    private var notifiedEndsAt = -1L
+    private var notifiedStatus: String? = null
 
     override fun onServiceConnected() {
         store = Store(this)
@@ -55,7 +55,7 @@ class BlockerService : AccessibilityService() {
             NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW),
         )
         // The permanent notification makes Android and Xiaomi less likely to kill the service.
-        startForeground(NOTIFICATION_ID, createNotification(store.endsAt))
+        startForeground(NOTIFICATION_ID, createNotification(status()))
         store.prefs.registerOnSharedPreferenceChangeListener(onStoreChange)
         ContextCompat.registerReceiver(
             this, onQuietAccessChange,
@@ -72,7 +72,7 @@ class BlockerService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             event.packageName != AppCatalog.CHROME
         ) return
-        if (store.endsAt == 0L) return
+        if (store.endsAt == 0L && !store.blockSites) return
         update()
         // The window list can lag behind the event, so look again once it has settled.
         handler.removeCallbacks(settle)
@@ -110,21 +110,21 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun onRulesChanged() {
-        if (notifiedEndsAt != store.endsAt) {
-            notifiedEndsAt = store.endsAt
-            getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION_ID, createNotification(notifiedEndsAt))
+        val status = status()
+        if (notifiedStatus != status) {
+            notifiedStatus = status
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, createNotification(status))
         }
         update()
     }
 
     private fun update() {
-        val rules = store.rules
         val now = System.currentTimeMillis()
+        if (store.endsAt in 1..now) FocusSession.sync(this, store)
+        val rules = store.rules
         handler.removeCallbacks(timer)
-        if (now >= rules.endsAt) {
+        if (!rules.isActive(now)) {
             hideCover()
-            if (rules.endsAt != 0L) FocusSession.sync(this, store)
             return
         }
         BlockPolicy.nextChange(rules, now)?.let { handler.postDelayed(timer, it - now) }
@@ -153,7 +153,9 @@ class BlockerService : AccessibilityService() {
             hideCover()
             target?.let { showCover(it, addressBarBottom) }
         }
-        cover?.view?.setMinutesLeft(Durations.minutesLeft(rules.endsAt, now))
+        cover?.let {
+            it.view.setMinutesLeft(if (it.target is Target.App) Durations.minutesLeft(rules.endsAt, now) else null)
+        }
     }
 
     /** Chrome's address bar, unless it is hidden or being typed in. */
@@ -223,18 +225,23 @@ class BlockerService : AccessibilityService() {
         Log.i(TAG, "uncovered")
     }
 
-    private fun createNotification(endsAt: Long): Notification {
+    private fun status(): String {
+        val endsAt = store.endsAt
+        return when {
+            endsAt > System.currentTimeMillis() ->
+                getString(R.string.focusing_until, DateFormat.getTimeFormat(this).format(Date(endsAt)))
+            store.blockSites -> getString(R.string.blocking_sites)
+            else -> getString(R.string.ready)
+        }
+    }
+
+    private fun createNotification(status: String): Notification {
         val openApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = if (endsAt > System.currentTimeMillis()) {
-            getString(R.string.focusing_until, DateFormat.getTimeFormat(this).format(Date(endsAt)))
-        } else {
-            getString(R.string.ready)
-        }
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tank)
-            .setContentTitle(title)
+            .setContentTitle(status)
             .setContentIntent(openApp)
             .setOngoing(true)
             .build()

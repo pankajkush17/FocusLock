@@ -4,6 +4,7 @@
     <string name="service_description">Sees which app or website is open so it can cover the ones you block. Nothing leaves your phone.</string>
     <string name="channel_name">Focus status</string>
     <string name="ready">Ready for your next focus session</string>
+    <string name="blocking_sites">Site blocking is on</string>
     <string name="focusing_until">Focusing until %1$s</string>
     <string name="blocked_title">%1$s is blocked</string>
     <string name="time_left">%1$s left in this session</string>

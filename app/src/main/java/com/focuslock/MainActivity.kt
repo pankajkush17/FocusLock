@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private data class Snapshot(
         val now: Long, val endsAt: Long, val minutes: Int,
-        val allowed: Set<String>, val sites: Set<String>, val setup: SetupState,
+        val allowed: Set<String>, val blockSites: Boolean, val sites: Set<String>, val setup: SetupState,
     )
 
     private val store by lazy { Store(this) }
@@ -69,7 +69,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         snapshot = Snapshot(
-            System.currentTimeMillis(), store.endsAt, store.minutes, store.allowedApps, store.blockedSites,
+            System.currentTimeMillis(), store.endsAt, store.minutes,
+            store.allowedApps, store.blockSites, store.blockedSites,
             SetupState(hasPermission(), BlockerService.isRunning, QuietMode.isAllowed(this)),
         )
     }
@@ -79,6 +80,10 @@ class MainActivity : ComponentActivity() {
         var screen by rememberSaveable { mutableStateOf(Screen.Home) }
         val home = { screen = Screen.Home }
         val active = now.endsAt > now.now
+        val onBlockSites = { on: Boolean ->
+            change { store.blockSites = on }
+            if (on && !now.setup.running) screen = Screen.Setup
+        }
         BackHandler(screen != Screen.Home, home)
         when (screen) {
             Screen.Home -> HomeScreen(
@@ -87,11 +92,14 @@ class MainActivity : ComponentActivity() {
                 onStart = {
                     if (now.setup.canStart) change { FocusSession.start(this, store, now.minutes) } else screen = Screen.Setup
                 },
+                onBlockSites = onBlockSites,
                 onEndEarly = { screen = Screen.EndEarly },
                 onOpen = { screen = it },
             )
             Screen.Apps -> AppsScreen(apps, now.allowed, !active, { change { store.allowedApps = it } }, home)
-            Screen.Sites -> SitesScreen(now.sites, !active, { change { store.blockedSites = it } }, home)
+            Screen.Sites -> SitesScreen(
+                now.blockSites, now.sites, onBlockSites, { change { store.blockedSites = it } }, home,
+            )
             Screen.Reasons -> ReasonsScreen(store.reasons, home)
             Screen.EndEarly -> EndEarlyScreen(
                 onEnd = { reason ->
@@ -121,7 +129,8 @@ class MainActivity : ComponentActivity() {
             minutes, active,
             endTime = DateFormat.getTimeFormat(this).format(Date(end)),
             blockedApps = apps?.count { it.packageName !in now.allowed },
-            blockedSites = now.sites.size,
+            blockSites = now.blockSites,
+            siteCount = now.sites.size,
             problem = when {
                 !now.setup.running -> "FocusLock can't block anything yet. Finish setup"
                 !now.setup.canPauseNotifications -> if (active) "Notifications aren't paused. Finish setup" else "Allow Do Not Disturb to pause notifications. Finish setup"

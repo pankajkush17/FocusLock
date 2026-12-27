@@ -51,8 +51,10 @@ class BlockScreen(
         content.addView(open, spaced(12))
     }
 
-    fun setMinutesLeft(minutes: Int) {
-        timeLeft.text = context.getString(R.string.time_left, Durations.format(minutes))
+    /** [minutes] is null for a site, because site blocking has no end time. */
+    fun setMinutesLeft(minutes: Int?) {
+        timeLeft.visibility = if (minutes == null) View.GONE else View.VISIBLE
+        minutes?.let { timeLeft.text = context.getString(R.string.time_left, Durations.format(it)) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

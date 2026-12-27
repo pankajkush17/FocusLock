@@ -8,7 +8,7 @@ FocusLock has no account, no ads and no internet permission. Everything it saves
 
 - **Focus sessions:** drag the tank to set 5 minutes to 4 hours. It drains as the session runs.
 - **App blocking:** every app is blocked unless you allow it, including apps you install later. Phone, home screen, clock and settings are never blocked.
-- **Website blocking:** listed sites, and their subdomains, are covered in Chrome.
+- **Website blocking:** a separate on/off switch. While it's on, listed sites and their subdomains are covered in Chrome, with or without a focus session.
 - **Typed reasons:** opening something blocked takes at least 10 typed words, with no pasting. It then opens for 5 minutes. Ending a session early also needs a reason.
 - **Paused notifications:** notifications are hidden until the session ends. Calls, alarms and media still come through, and your earlier Do Not Disturb settings are restored afterwards.
 - **Your reasons:** a list of everything you typed, so you can see what pulls you away.
@@ -77,6 +77,6 @@ Tested on one phone, a Redmi Note 11 Pro+ 5G with Android 13 and HyperOS 1, in s
 
 Known limits:
 
-- Websites are only blocked in Chrome, so keep other browsers blocked.
+- Websites are only blocked in Chrome, not in other browsers.
 - Apps can be set to ignore Do Not Disturb. Their notifications will still come through.
 - Nothing is covered during a call, so that you can always answer.

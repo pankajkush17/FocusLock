@@ -38,8 +38,6 @@ import com.focuslock.InstalledApp
 import com.focuslock.Reason
 import com.focuslock.Sites
 
-private const val LOCKED_NOTE = "You can change this when the session ends."
-
 @Composable
 fun AppsScreen(
     apps: List<InstalledApp>?,
@@ -49,7 +47,7 @@ fun AppsScreen(
     onBack: () -> Unit,
 ) = Page("Apps to block", onBack) {
     var search by remember { mutableStateOf("") }
-    Note(if (editable) "Switched-on apps are blocked, and so is anything you install later. Calls always work." else LOCKED_NOTE)
+    Note(if (editable) "Switched-on apps are blocked, and so is anything you install later. Calls always work." else "You can change this when the session ends.")
     OutlinedTextField(
         search, { search = it }, Modifier.fillMaxWidth().padding(top = 12.dp),
         label = { Text("Search apps") }, singleLine = true,
@@ -87,44 +85,54 @@ fun AppsScreen(
 }
 
 @Composable
-fun SitesScreen(sites: Set<String>, editable: Boolean, onChange: (Set<String>) -> Unit, onBack: () -> Unit) =
-    Page("Sites to block", onBack) {
-        var address by remember { mutableStateOf("") }
-        var invalid by remember { mutableStateOf(false) }
-        val add = {
-            val site = Sites.hostOf(address)
-            invalid = site == null
-            if (site != null) {
-                onChange(sites + site)
-                address = ""
-            }
+fun SitesScreen(
+    blocking: Boolean,
+    sites: Set<String>,
+    onBlocking: (Boolean) -> Unit,
+    onChange: (Set<String>) -> Unit,
+    onBack: () -> Unit,
+) = Page("Sites to block", onBack) {
+    var address by remember { mutableStateOf("") }
+    var invalid by remember { mutableStateOf(false) }
+    val add = {
+        val site = Sites.hostOf(address)
+        invalid = site == null
+        if (site != null) {
+            onChange(sites + site)
+            address = ""
         }
-        Note(if (editable) "These are blocked in Chrome. Keep your other browsers blocked in the app list." else LOCKED_NOTE)
-        if (editable) {
-            Row(
-                Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    address, { address = it; invalid = false }, Modifier.weight(1f),
-                    label = { Text("Site address") }, singleLine = true, isError = invalid,
-                    supportingText = if (invalid) ({ Text("Enter a site like reddit.com") }) else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { add() }),
-                )
-                TextButton(add, Modifier.padding(top = 12.dp)) { Text("Add", fontSize = 16.sp) }
-            }
-        }
-        if (sites.isEmpty()) Note("No sites are blocked.")
-        LazyColumn(Modifier.weight(1f)) {
-            items(sites.sorted(), key = { it }) { site ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(site, Modifier.weight(1f), fontSize = 17.sp)
-                    if (editable) TextButton({ onChange(sites - site) }) { Text("Remove", fontSize = 16.sp) }
-                }
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(blocking, role = Role.Switch, onValueChange = onBlocking),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Block sites", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Medium)
+        Switch(blocking, onCheckedChange = null)
+    }
+    Note("Works all the time while it's on, even without a focus session. Only Chrome is covered, not other browsers.")
+    Row(
+        Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            address, { address = it; invalid = false }, Modifier.weight(1f),
+            label = { Text("Site address") }, singleLine = true, isError = invalid,
+            supportingText = if (invalid) ({ Text("Enter a site like reddit.com") }) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { add() }),
+        )
+        TextButton(add, Modifier.padding(top = 12.dp)) { Text("Add", fontSize = 16.sp) }
+    }
+    if (sites.isEmpty()) Note("Your list is empty. Add a site to block it.")
+    LazyColumn(Modifier.weight(1f)) {
+        items(sites.sorted(), key = { it }) { site ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(site, Modifier.weight(1f), fontSize = 17.sp)
+                TextButton({ onChange(sites - site) }) { Text("Remove", fontSize = 16.sp) }
             }
         }
     }
+}
 
 @Composable
 fun ReasonsScreen(reasons: List<Reason>, onBack: () -> Unit) = Page("Your reasons", onBack) {

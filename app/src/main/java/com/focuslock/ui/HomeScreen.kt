@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +49,8 @@ data class HomeState(
     val active: Boolean,
     val endTime: String,
     val blockedApps: Int?,
-    val blockedSites: Int,
+    val blockSites: Boolean,
+    val siteCount: Int,
     val problem: String?,
 )
 
@@ -57,6 +59,7 @@ fun HomeScreen(
     state: HomeState,
     onMinutes: (Int) -> Unit,
     onStart: () -> Unit,
+    onBlockSites: (Boolean) -> Unit,
     onEndEarly: () -> Unit,
     onOpen: (Screen) -> Unit,
 ) {
@@ -90,8 +93,6 @@ fun HomeScreen(
                 Column {
                 val apps = state.blockedApps?.let { if (it == 1) "1 app" else "$it apps" } ?: "Apps"
                 Link("$apps blocked", if (state.active) "See apps" else "Choose apps") { onOpen(Screen.Apps) }
-                val sites = if (state.blockedSites == 1) "1 site" else "${state.blockedSites} sites"
-                Link("$sites blocked", if (state.active) "See sites" else "Choose sites") { onOpen(Screen.Sites) }
                 Link("Times you gave in", "Read your reasons") { onOpen(Screen.Reasons) }
                 }
             }
@@ -105,6 +106,7 @@ fun HomeScreen(
         } else {
             MainButton("Start focus", onClick = onStart)
         }
+        SiteBlocking(state, onBlockSites) { onOpen(Screen.Sites) }
     }
 }
 
@@ -142,6 +144,23 @@ private fun Tank(minutes: Int, adjustable: Boolean, onMinutes: (Int) -> Unit) {
                 modifier = Modifier.align(Alignment.TopEnd).offset(y = height * (1 - mark) - 10.dp).padding(end = 14.dp),
             )
         }
+    }
+}
+
+/** Set apart from the session controls, because it doesn't depend on them. */
+@Composable
+private fun SiteBlocking(state: HomeState, onChange: (Boolean) -> Unit, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val sites = if (state.siteCount == 1) "1 site" else "${state.siteCount} sites"
+        Column(Modifier.weight(1f)) { Link("Block sites", "Choose sites ($sites)", onOpen) }
+        Switch(
+            state.blockSites, onChange,
+            Modifier.semantics { contentDescription = "Block sites" },
+        )
     }
 }
 

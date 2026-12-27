@@ -25,6 +25,11 @@ class Store(context: Context) {
         get() = prefs.getStringSet("allowedApps", null)?.toSet() ?: defaultAllowed
         set(value) = prefs.edit { putStringSet("allowedApps", value) }
 
+    /** Separate from focus sessions: sites stay blocked for as long as this is on. */
+    var blockSites: Boolean
+        get() = prefs.getBoolean("blockSites", false)
+        set(value) = prefs.edit { putBoolean("blockSites", value) }
+
     var blockedSites: Set<String>
         get() = prefs.getStringSet("blockedSites", null)?.toSet() ?: DEFAULT_SITES
         set(value) = prefs.edit { putStringSet("blockedSites", value) }
@@ -39,7 +44,7 @@ class Store(context: Context) {
             json.keys().asSequence().associateWith { json.getLong(it) }
         }
 
-    val rules get() = FocusRules(endsAt, allowedApps, blockedSites, unlocks)
+    val rules get() = FocusRules(endsAt, allowedApps, blockSites, blockedSites, unlocks)
 
     val reasons: List<Reason>
         get() = JSONArray(prefs.getString("reasons", null) ?: "[]").let { json ->
@@ -48,10 +53,13 @@ class Store(context: Context) {
             }
         }
 
-    fun unlock(target: Target, until: Long) =
-        prefs.edit { putString("unlocks", JSONObject(unlocks + (target.key to until)).toString()) }
+    fun unlock(target: Target, until: Long) = saveUnlocks(unlocks + (target.key to until))
 
-    fun clearUnlocks() = prefs.edit { remove("unlocks") }
+    /** Sessions only control apps, so unlocked sites are left alone. */
+    fun clearAppUnlocks() = saveUnlocks(unlocks.filterKeys { !it.startsWith("app:") })
+
+    private fun saveUnlocks(unlocks: Map<String, Long>) =
+        prefs.edit { putString("unlocks", JSONObject(unlocks).toString()) }
 
     fun addReason(reason: Reason) {
         val json = JSONArray()

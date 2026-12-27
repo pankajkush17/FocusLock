@@ -14,6 +14,7 @@ class BlockPolicyTest {
     private val rules = FocusRules(
         endsAt = now + 60_000,
         allowedApps = setOf("com.messages", "com.android.chrome"),
+        blockSites = true,
         blockedSites = setOf("youtube.com"),
         unlocks = emptyMap(),
     )
@@ -78,6 +79,32 @@ class BlockPolicyTest {
 
     @Test fun `unlocking a site opens that site`() =
         assertNull(target(chrome("youtube.com"), rules = rules.copy(unlocks = mapOf("site:youtube.com" to now + 1))))
+
+    @Test fun `site blocking works without a focus session and leaves apps alone`() {
+        val noSession = rules.copy(endsAt = 0)
+        assertEquals(Target.Site("youtube.com"), target(chrome("youtube.com"), rules = noSession))
+        assertNull(target(instagram, rules = noSession))
+    }
+
+    @Test fun `switching site blocking off opens sites even during a session, but not apps`() {
+        val sitesOff = rules.copy(blockSites = false)
+        assertNull(target(chrome("youtube.com"), rules = sitesOff))
+        assertEquals(blockedInstagram, target(instagram, rules = sitesOff))
+    }
+
+    @Test fun `a cover goes away once its own feature is off, even if windows cannot be read`() {
+        val site = Target.Site("youtube.com")
+        assertNull(target(unreadable, rules = rules.copy(blockSites = false), current = site))
+        assertNull(target(unreadable, rules = rules.copy(blockedSites = emptySet()), current = site))
+        assertNull(target(unreadable, rules = rules.copy(endsAt = 0), current = blockedInstagram))
+        assertEquals(site, target(unreadable, rules = rules.copy(endsAt = 0), current = site))
+    }
+
+    @Test fun `a site unlock still runs out when there is no session`() {
+        val unlocked = rules.copy(endsAt = 0, unlocks = mapOf("site:youtube.com" to now + 10))
+        assertEquals(now + 10, BlockPolicy.nextChange(unlocked, now))
+        assertNull(BlockPolicy.nextChange(unlocked.copy(blockSites = false), now))
+    }
 
     @Test fun `next change is the earliest unlock or session end still ahead`() {
         assertEquals(now + 60_000, BlockPolicy.nextChange(rules, now))
