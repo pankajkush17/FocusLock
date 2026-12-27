@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusLock</string>
+    <string name="service_description">Sees which app or website is open so it can cover the ones you block. Nothing leaves your phone.</string>
+    <string name="channel_name">Focus status</string>
+    <string name="ready">Ready for your next focus session</string>
+    <string name="focusing_until">Focusing until %1$s</string>
+    <string name="blocked_title">%1$s is blocked</string>
+    <string name="time_left">%1$s left in this session</string>
+    <string name="back_to_focus">Back to focus</string>
+    <string name="leave_site">Leave this site</string>
+    <string name="need_to_open">I need to open it</string>
+    <string name="why_open">Why do you need to open %1$s?</string>
+    <string name="reason_hint">Type your reason</string>
+    <string name="word_count">%1$d of %2$d words</string>
+    <string name="open_for_five">Open for 5 minutes</string>
+</resources>
